@@ -148,10 +148,33 @@
     }
     resetPositions(true);
 
-    startBtn.addEventListener('click', () => {
-      started = true;
-      intro.classList.add('hide');
-    });
+    startBtnfunction launchMatch(e) {
+  if (e && e.cancelable) e.preventDefault();
+  started = true;
+  if (intro) {
+    intro.classList.add('hide');
+    intro.style.display = 'none';
+  
+  }
+}
+
+function launchMatch(e) {
+  if (e && e.cancelable) e.preventDefault();
+  started = true;
+  if (intro) {
+    intro.classList.add('hide');
+    intro.style.display = 'none';
+  }
+}
+
+startBtn.addEventListener('pointerdown', launchMatch, { passive: false });
+startBtn.addEventListener('click', launchMatch);
+
+    
+
+      
+      
+    
 
     const zone = document.getElementById('stickZone');
     const knob = document.getElementById('stickKnob');
