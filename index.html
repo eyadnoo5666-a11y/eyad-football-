@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EYAD FOOTBALL</title>
+  <title>EYAD FOOTBALL - MATCH</title>
   <style>
     * {
       box-sizing: border-box;
@@ -27,7 +27,7 @@
       position: fixed;
       inset: 0;
       z-index: 30;
-      background: radial-gradient(circle at top, #1f7a43, #092214 75%);
+      background: radial-gradient(circle at top, #1f7a43, #081e12 75%);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -38,14 +38,13 @@
     }
 
     #intro h1 {
-      font-size: clamp(2rem, 8vw, 3.2rem);
-      letter-spacing: 1px;
+      font-size: clamp(2rem, 8vw, 3.1rem);
       color: #86efac;
-      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
     }
 
     #intro p {
-      max-width: 380px;
+      max-width: 390px;
       font-size: 1rem;
       line-height: 1.6;
       color: #dcfce7;
@@ -57,7 +56,7 @@
       color: #ffffff;
       border: 2px solid #bbf7d0;
       border-radius: 999px;
-      padding: 15px 40px;
+      padding: 15px 42px;
       font-size: 1.2rem;
       font-weight: 800;
       cursor: pointer;
@@ -65,35 +64,31 @@
       box-shadow: 0 10px 28px rgba(34, 197, 94, 0.35);
     }
 
-    #startBtn:active {
-      transform: scale(0.96);
-    }
-
     #hud {
       position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
+      top: 10px;
+      left: 10px;
+      right: 10px;
       z-index: 20;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: rgba(5, 20, 12, 0.72);
+      gap: 8px;
+      background: rgba(5, 20, 12, 0.78);
       border: 1px solid rgba(134, 239, 172, 0.25);
       border-radius: 14px;
-      padding: 10px 16px;
-      font-size: 0.98rem;
+      padding: 9px 14px;
+      font-size: 0.92rem;
       font-weight: 800;
-      backdrop-filter: blur(6px);
     }
 
-    #statusBanner {
+    #banner {
       position: fixed;
-      top: 64px;
+      top: 58px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 20;
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(0, 0, 0, 0.72);
       color: #fde047;
       padding: 6px 16px;
       border-radius: 999px;
@@ -105,7 +100,7 @@
       white-space: nowrap;
     }
 
-    #statusBanner.show {
+    #banner.show {
       opacity: 1;
     }
 
@@ -118,253 +113,4 @@
   </style>
 </head>
 <body>
-  <div id="intro">
-    <h1>EYAD FOOTBALL</h1>
-    <p>اضغط KICK OFF لبدء اللعب، ثم المس أو اسحب في اتجاه المرمى لتسديد الكورة وتجاوز الحارس!</p>
-    <button id="startBtn" type="button">KICK OFF</button>
-  </div>
-
-  <div id="hud">
-    <span id="goalsText">الأهداف: 0</span>
-    <span id="shotsText">التسديدات: 0</span>
-    <span id="streakText">سلسلة: 0</span>
-  </div>
-
-  <div id="statusBanner"></div>
-
-  <canvas id="pitch"></canvas>
-
-  <script>
-    (function () {
-      const intro = document.getElementById('intro');
-      const startBtn = document.getElementById('startBtn');
-      const canvas = document.getElementById('pitch');
-      const ctx = canvas.getContext('2d');
-
-      const goalsText = document.getElementById('goalsText');
-      const shotsText = document.getElementById('shotsText');
-      const streakText = document.getElementById('streakText');
-      const statusBanner = document.getElementById('statusBanner');
-
-      let started = false;
-      let goals = 0;
-      let shots = 0;
-      let streak = 0;
-      let bannerTimer = null;
-      let resetTimer = null;
-
-      const ball = {
-        x: 0,
-        y: 0,
-        r: 15,
-        vx: 0,
-        vy: 0,
-        moving: false
-      };
-
-      const keeper = {
-        x: 0,
-        y: 120,
-        w: 76,
-        h: 14,
-        dir: 1,
-        speed: 3.2
-      };
-
-      function showBanner(msg) {
-        statusBanner.textContent = msg;
-        statusBanner.classList.add('show');
-        clearTimeout(bannerTimer);
-        bannerTimer = setTimeout(() => {
-          statusBanner.classList.remove('show');
-        }, 900);
-      }
-
-      function updateHud() {
-        goalsText.textContent = 'الأهداف: ' + goals;
-        shotsText.textContent = 'التسديدات: ' + shots;
-        streakText.textContent = 'سلسلة: ' + streak;
-      }
-
-      function resetBall() {
-        clearTimeout(resetTimer);
-        ball.x = canvas.width / 2;
-        ball.y = Math.max(180, canvas.height - 115);
-        ball.vx = 0;
-        ball.vy = 0;
-        ball.moving = false;
-      }
-
-      function resizePitch() {
-        canvas.width = Math.max(320, window.innerWidth);
-        canvas.height = Math.max(480, window.innerHeight);
-        keeper.y = Math.max(95, canvas.height * 0.22);
-        keeper.w = Math.min(96, Math.max(64, canvas.width * 0.18));
-        if (!keeper.x) {
-          keeper.x = canvas.width / 2 - keeper.w / 2;
-        }
-        resetBall();
-      }
-
-      function launchMatch(e) {
-        if (e && e.cancelable) {
-          e.preventDefault();
-        }
-        if (started) return;
-        started = true;
-        intro.style.display = 'none';
-        resizePitch();
-        showBanner('انطلقت المباراة! صوّب نحو المرمى');
-      }
-
-      startBtn.addEventListener('pointerdown', launchMatch, { passive: false });
-      startBtn.addEventListener('click', launchMatch);
-
-      function shootToward(clientX, clientY) {
-        if (!started || ball.moving) return;
-
-        const rect = canvas.getBoundingClientRect();
-        const targetX = clientX - rect.left;
-        const targetY = clientY - rect.top;
-
-        const dx = targetX - ball.x;
-        const dy = targetY - ball.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 4) return;
-
-        const shotSpeed = Math.min(18, Math.max(11, canvas.height * 0.018));
-        ball.vx = (dx / dist) * shotSpeed;
-        ball.vy = (dy / dist) * shotSpeed;
-        ball.moving = true;
-
-        shots += 1;
-        updateHud();
-      }
-
-      canvas.addEventListener('pointerdown', function (e) {
-        if (e.cancelable) e.preventDefault();
-        shootToward(e.clientX, e.clientY);
-      }, { passive: false });
-
-      function update() {
-        if (!started) return;
-
-        const goalWidth = Math.min(260, Math.max(160, canvas.width * 0.52));
-        const goalLeft = (canvas.width - goalWidth) / 2;
-        const goalRight = goalLeft + goalWidth;
-
-        keeper.x += keeper.dir * keeper.speed;
-        if (keeper.x <= goalLeft) {
-          keeper.x = goalLeft;
-          keeper.dir = 1;
-        } else if (keeper.x + keeper.w >= goalRight) {
-          keeper.x = goalRight - keeper.w;
-          keeper.dir = -1;
-        }
-
-        if (ball.moving) {
-          ball.x += ball.vx;
-          ball.y += ball.vy;
-
-          const hitKeeper =
-            ball.x + ball.r >= keeper.x &&
-            ball.x - ball.r <= keeper.x + keeper.w &&
-            ball.y - ball.r <= keeper.y + keeper.h &&
-            ball.y + ball.r >= keeper.y;
-
-          if (hitKeeper && ball.vy < 0) {
-            ball.vy = Math.abs(ball.vy) * 0.75;
-            ball.vx += (Math.random() - 0.5) * 4;
-            streak = 0;
-            updateHud();
-            showBanner('تصدى الحارس!');
-            resetTimer = setTimeout(resetBall, 550);
-            return;
-          }
-
-          const goalTop = keeper.y - 28;
-          if (ball.y - ball.r <= goalTop) {
-            if (ball.x >= goalLeft && ball.x <= goalRight) {
-              goals += 1;
-              streak += 1;
-              keeper.speed = Math.min(6.5, 3.2 + goals * 0.2);
-              updateHud();
-              showBanner('جووووول! هدف رائع');
-            } else {
-              streak = 0;
-              updateHud();
-              showBanner('خارج المرمى');
-            }
-            ball.moving = false;
-            resetTimer = setTimeout(resetBall, 550);
-            return;
-          }
-
-          if (
-            ball.x < ball.r ||
-            ball.x > canvas.width - ball.r ||
-            ball.y > canvas.height + 50
-          ) {
-            streak = 0;
-            updateHud();
-            resetBall();
-          }
-        }
-      }
-
-      function drawPitch() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        const stripeH = 44;
-        for (let y = 0, i = 0; y < canvas.height; y += stripeH, i++) {
-          ctx.fillStyle = i % 2 === 0 ? '#14532d' : '#166534';
-          ctx.fillRect(0, y, canvas.width, stripeH);
-        }
-
-        const goalWidth = Math.min(260, Math.max(160, canvas.width * 0.52));
-        const goalLeft = (canvas.width - goalWidth) / 2;
-        const goalTop = keeper.y - 28;
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
-
-        ctx.beginPath();
-        ctx.moveTo(14, canvas.height * 0.55);
-        ctx.lineTo(canvas.width - 14, canvas.height * 0.55);
-        ctx.stroke();
-
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-        ctx.fillRect(goalLeft, goalTop, goalWidth, 28);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(goalLeft, goalTop, goalWidth, 28);
-
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(keeper.x, keeper.y, keeper.w, keeper.h);
-        ctx.strokeStyle = '#713f12';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(keeper.x, keeper.y, keeper.w, keeper.h);
-
-        ctx.beginPath();
-        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#0f172a';
-        ctx.stroke();
-      }
-
-      function loop() {
-        update();
-        drawPitch();
-        requestAnimationFrame(loop);
-      }
-
-      window.addEventListener('resize', resizePitch);
-      resizePitch();
-      loop();
-    })();
-  </script>
-</body>
-</html>
+  <div id="intro
