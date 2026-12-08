@@ -99,6 +99,8 @@
     }
 
     #playNowBtn {
+      position: relative;
+      z-index: 60;
       margin-top: 6px;
       background: #fef08a;
       color: #14532d;
@@ -110,6 +112,10 @@
       cursor: pointer;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
       touch-action: manipulation;
+    }
+
+    #playNowBtn:active {
+      transform: scale(0.96);
     }
 
     #matchHud {
@@ -143,6 +149,7 @@
       font-size: 0.76rem;
       font-weight: 900;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     #noticeBox {
@@ -231,7 +238,7 @@
       </div>
     </div>
 
-    <button id="playNowBtn" type="button">ابدأ اللعب</button>
+    <button id="playNowBtn" type="button" onclick="window.eyadStartGame && window.eyadStartGame(event)">ابدأ اللعب</button>
   </div>
 
   <div id="matchHud">
@@ -259,4 +266,148 @@
         psg: { name: 'باريس سان جيرمان', c1: '#1e3a8a', c2: '#dc2626', gk: '#facc15' },
         egypt: { name: 'منتخب مصر', c1: '#dc2626', c2: '#111827', gk: '#4ade80' },
         argentina: { name: 'منتخب الأرجنتين', c1: '#7dd3fc', c2: '#ffffff', gk: '#22c55e' },
-        france: { name: 'منت
+        france: { name: 'منتخب فرنسا', c1: '#1d4ed8', c2: '#ffffff', gk: '#facc15' },
+        brazil: { name: 'منتخب البرازيل', c1: '#facc15', c2: '#15803d', gk: '#38bdf8' },
+        spain: { name: 'منتخب إسبانيا', c1: '#dc2626', c2: '#facc15', gk: '#4ade80' },
+        portugal: { name: 'منتخب البرتغال', c1: '#991b1b', c2: '#15803d', gk: '#facc15' },
+        morocco: { name: 'منتخب المغرب', c1: '#b91c1c', c2: '#15803d', gk: '#facc15' },
+        england: { name: 'منتخب إنجلترا', c1: '#f8fafc', c2: '#dc2626', gk: '#4ade80' }
+      };
+
+      const MAX_YEARS = 90;
+
+      const greenLobby = document.getElementById('greenLobby');
+      const playNowBtn = document.getElementById('playNowBtn');
+      const homeSel = document.getElementById('homeSel');
+      const awaySel = document.getElementById('awaySel');
+      const matchHud = document.getElementById('matchHud');
+      const hudScore = document.getElementById('hudScore');
+      const hudYears = document.getElementById('hudYears');
+      const hudSound = document.getElementById('hudSound');
+      const hudMenu = document.getElementById('hudMenu');
+      const noticeBox = document.getElementById('noticeBox');
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      let started = false;
+      let homeGoals = 0;
+      let awayGoals = 0;
+      let matchYears = 0;
+      let yearTimer = null;
+      let noticeTimer = null;
+
+      let dragA = null;
+      let dragB = null;
+
+      let audioCtx = null;
+      let crowdGain = null;
+      let soundEnabled = true;
+
+      function setupAudio() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+            const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+            const src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            src.loop = true;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 520;
+            crowdGain = audioCtx.createGain();
+            crowdGain.gain.value = soundEnabled ? 0.04 : 0;
+            src.connect(filter);
+            filter.connect(crowdGain);
+            crowdGain.connect(audioCtx.destination);
+            src.start(0);
+          }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+          if (crowdGain) crowdGain.gain.value = soundEnabled ? 0.04 : 0;
+        } catch (_) {}
+      }
+
+      function whistle(goal = false) {
+        if (!soundEnabled) return;
+        setupAudio();
+        if (!audioCtx) return;
+        try {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = goal ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(goal ? 420 : 2700, audioCtx.currentTime);
+          if (goal) osc.frequency.exponentialRampToValueAtTime(640, audioCtx.currentTime + 0.32);
+          g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.35);
+        } catch (_) {}
+      }
+
+      hudSound.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        hudSound.textContent = soundEnabled ? 'الصوت' : 'مكتوم';
+        if (crowdGain) crowdGain.gain.value = soundEnabled ? 0.04 : 0;
+      });
+
+      hudMenu.addEventListener('click', () => {
+        started = false;
+        clearInterval(yearTimer);
+        matchHud.classList.remove('active');
+        greenLobby.style.display = 'flex';
+        greenLobby.style.pointerEvents = 'auto';
+      });
+
+      function showNotice(msg) {
+        noticeBox.textContent = msg;
+        noticeBox.classList.add('show');
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => noticeBox.classList.remove('show'), 1000);
+      }
+
+      function refreshHud() {
+        const h = TEAMS[homeSel.value].name;
+        const a = TEAMS[awaySel.value].name;
+        hudScore.textContent = `${h} ${homeGoals} - ${awayGoals} ${a}`;
+        hudYears.textContent = `${matchYears} / ${MAX_YEARS} سنة`;
+      }
+
+      function pitchRect() {
+        const top = Math.max(66, canvas.height * 0.11);
+        const bottom = canvas.height - Math.max(36, canvas.height * 0.055);
+        const side = Math.max(18, canvas.width * 0.05);
+        return { left: side, right: canvas.width - side, top, bottom, w: canvas.width - side * 2, h: bottom - top };
+      }
+
+      function topGoal() {
+        const p = pitchRect();
+        const gw = Math.min(170, Math.max(110, p.w * 0.42));
+        const left = p.left + (p.w - gw) / 2;
+        return { left, right: left + gw, w: gw, top: p.top - 14, h: 16 };
+      }
+
+      function botGoal() {
+        const p = pitchRect();
+        const gw = Math.min(170, Math.max(110, p.w * 0.42));
+        const left = p.left + (p.w - gw) / 2;
+        return { left, right: left + gw, w: gw, top: p.bottom - 2, h: 16 };
+      }
+
+      let homePlayers = [];
+      let awayPlayers = [];
+      const ball = { x: 0, y: 0, r: 9, vx: 0, vy: 0, owner: null };
+
+      function buildPlayers() {
+        const p = pitchRect();
+        const gt = topGoal();
+        const ht = TEAMS[homeSel.value];
+        const at = TEAMS[awaySel.value];
+
+        const hList = [
+          { name: 'إياد', rx: 0.50, ry: 0.54, look: 'eyad', star: true },
+          { name: 'ميسي', rx: 0.36, ry: 0.5
