@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EYAD 11v11 PRO</title>
+  <title>EYAD 11v11 STADIUM</title>
   <style>
     * {
       box-sizing: border-box;
@@ -18,16 +18,16 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #05160d;
+      background: #04140c;
       font-family: system-ui, -apple-system, sans-serif;
       color: #ffffff;
     }
 
-    #introOverlay {
+    #bootScreen {
       position: fixed;
       inset: 0;
       z-index: 999;
-      background: radial-gradient(circle at top, #1f7a43, #06170e 78%);
+      background: radial-gradient(circle at top, #1b783e, #05160d 80%);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -37,20 +37,20 @@
       text-align: center;
     }
 
-    #introOverlay h1 {
+    #bootScreen h1 {
       font-size: clamp(2rem, 8vw, 3.2rem);
       color: #4ade80;
-      text-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      text-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
     }
 
-    #introOverlay p {
+    #bootScreen p {
       max-width: 420px;
       line-height: 1.65;
       color: #dcfce7;
       font-size: 0.98rem;
     }
 
-    #kickoffBtn {
+    #goBtn {
       position: relative;
       z-index: 1000;
       margin-top: 8px;
@@ -66,7 +66,7 @@
       box-shadow: 0 12px 28px rgba(34, 197, 94, 0.35);
     }
 
-    #hudBar {
+    #scoreBar {
       position: fixed;
       top: 10px;
       left: 10px;
@@ -76,8 +76,8 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      background: rgba(5, 18, 11, 0.84);
-      border: 1px solid rgba(134, 239, 172, 0.3);
+      background: rgba(5, 18, 11, 0.85);
+      border: 1px solid rgba(134, 239, 172, 0.32);
       border-radius: 14px;
       padding: 9px 14px;
       font-size: 0.9rem;
@@ -85,13 +85,13 @@
       backdrop-filter: blur(6px);
     }
 
-    #toast {
+    #popMsg {
       position: fixed;
       top: 56px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 25;
-      background: rgba(0, 0, 0, 0.8);
+      background: rgba(0, 0, 0, 0.82);
       color: #fde047;
       padding: 6px 16px;
       border-radius: 999px;
@@ -103,7 +103,7 @@
       white-space: nowrap;
     }
 
-    #toast.show {
+    #popMsg.active {
       opacity: 1;
     }
 
@@ -119,43 +119,43 @@
   </style>
 </head>
 <body>
-  <div id="introOverlay">
-    <h1>EYAD 11v11 PRO</h1>
-    <p>ماتش 11 ضد 11 بأسماء اللاعبين ومنهم <strong>إياد</strong>! المس زميلك للتمرير أو اسحب للتصويب نحو المرمى.</p>
-    <button id="kickoffBtn" type="button" onclick="window.beginEyadMatch && window.beginEyadMatch()">KICK OFF</button>
+  <div id="bootScreen">
+    <h1>EYAD 11v11 STADIUM</h1>
+    <p>ماتش 11 ضد 11 بملعب كبير وشخصيات مجسمة وأسماء اللاعبين ومنهم <strong>إياد</strong>. المس زميلك للتمرير أو اسحب للتصويب نحو المرمى.</p>
+    <button id="goBtn" type="button" onclick="window.runEyadStadium && window.runEyadStadium()">KICK OFF</button>
   </div>
 
-  <div id="hudBar">
-    <span id="scoreTxt">إياد 0 - 0 الخصم</span>
-    <span id="clockTxt">00:00</span>
-    <span id="possTxt">11 ضد 11</span>
+  <div id="scoreBar">
+    <span id="teamScore">إياد 0 - 0 الخصم</span>
+    <span id="matchClock">00:00</span>
+    <span id="playerTurn">11 ضد 11</span>
   </div>
 
-  <div id="toast"></div>
+  <div id="popMsg"></div>
 
-  <canvas id="stadium"></canvas>
+  <canvas id="fieldCanvas"></canvas>
 
   <script>
     (function () {
-      const introOverlay = document.getElementById('introOverlay');
-      const kickoffBtn = document.getElementById('kickoffBtn');
-      const canvas = document.getElementById('stadium');
+      const bootScreen = document.getElementById('bootScreen');
+      const goBtn = document.getElementById('goBtn');
+      const canvas = document.getElementById('fieldCanvas');
       const ctx = canvas.getContext('2d');
 
-      const scoreTxt = document.getElementById('scoreTxt');
-      const clockTxt = document.getElementById('clockTxt');
-      const possTxt = document.getElementById('possTxt');
-      const toast = document.getElementById('toast');
+      const teamScore = document.getElementById('teamScore');
+      const matchClock = document.getElementById('matchClock');
+      const playerTurn = document.getElementById('playerTurn');
+      const popMsg = document.getElementById('popMsg');
 
-      let matchRunning = false;
-      let scoreHome = 0;
-      let scoreAway = 0;
-      let elapsedSec = 0;
-      let toastTimer = null;
-      let clockRef = null;
+      let playing = false;
+      let goalsHome = 0;
+      let goalsAway = 0;
+      let playSecs = 0;
+      let msgTimer = null;
+      let clockTick = null;
 
-      let dragFrom = null;
-      let dragTo = null;
+      let swipeStart = null;
+      let swipeMove = null;
 
       const ball = {
         x: 0,
@@ -163,78 +163,78 @@
         r: 9,
         vx: 0,
         vy: 0,
-        owner: null
+        carrier: null
       };
 
-      let homePlayers = [];
-      let awayPlayers = [];
+      let homeXI = [];
+      let awayXI = [];
 
-      function notify(msg) {
-        toast.textContent = msg;
-        toast.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toast.classList.remove('show');
+      function showPop(text) {
+        popMsg.textContent = text;
+        popMsg.classList.add('active');
+        clearTimeout(msgTimer);
+        msgTimer = setTimeout(() => {
+          popMsg.classList.remove('active');
         }, 1000);
       }
 
-      function refreshHud() {
-        scoreTxt.textContent = `إياد ${scoreHome} - ${scoreAway} الخصم`;
-        const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
-        const s = String(elapsedSec % 60).padStart(2, '0');
-        clockTxt.textContent = `${m}:${s}`;
-        const hasMine = ball.owner && ball.owner.side === 'home';
-        possTxt.textContent = hasMine ? `الكورة: ${ball.owner.name}` : '11 ضد 11';
+      function syncHud() {
+        teamScore.textContent = `إياد ${goalsHome} - ${goalsAway} الخصم`;
+        const mm = String(Math.floor(playSecs / 60)).padStart(2, '0');
+        const ss = String(playSecs % 60).padStart(2, '0');
+        matchClock.textContent = `${mm}:${ss}`;
+        const yours = ball.carrier && ball.carrier.side === 'home';
+        playerTurn.textContent = yours ? `الكورة: ${ball.carrier.name}` : '11 ضد 11';
       }
 
-      function getTopGoal() {
+      function topGoal() {
         const w = Math.min(190, Math.max(125, canvas.width * 0.42));
         const left = (canvas.width - w) / 2;
         const top = Math.max(54, canvas.height * 0.085);
         return { left, right: left + w, w, top, h: 22 };
       }
 
-      function getBottomGoal() {
+      function bottomGoal() {
         const w = Math.min(190, Math.max(125, canvas.width * 0.42));
         const left = (canvas.width - w) / 2;
         const bottom = canvas.height - Math.max(36, canvas.height * 0.065);
         return { left, right: left + w, w, top: bottom - 22, bottom, h: 22 };
       }
 
-      function buildSquads() {
+      function placeTeams() {
         const w = canvas.width;
         const h = canvas.height;
-        const gTop = getTopGoal();
+        const gTop = topGoal();
 
-        const homeRoster = [
-          { name: 'إياد', rx: 0.50, ry: 0.53, kit: '#22c55e', accent: '#15803d', gk: false, isEyad: true },
-          { name: 'عمر', rx: 0.28, ry: 0.56, kit: '#22c55e', accent: '#15803d', gk: false },
-          { name: 'كريم', rx: 0.72, ry: 0.56, kit: '#22c55e', accent: '#15803d', gk: false },
-          { name: 'يوسف', rx: 0.36, ry: 0.65, kit: '#16a34a', accent: '#14532d', gk: false },
-          { name: 'مروان', rx: 0.50, ry: 0.66, kit: '#16a34a', accent: '#14532d', gk: false },
-          { name: 'آدم', rx: 0.64, ry: 0.65, kit: '#16a34a', accent: '#14532d', gk: false },
-          { name: 'طارق', rx: 0.20, ry: 0.76, kit: '#15803d', accent: '#052e16', gk: false },
-          { name: 'زياد', rx: 0.40, ry: 0.78, kit: '#15803d', accent: '#052e16', gk: false },
-          { name: 'هاني', rx: 0.60, ry: 0.78, kit: '#15803d', accent: '#052e16', gk: false },
-          { name: 'سيف', rx: 0.80, ry: 0.76, kit: '#15803d', accent: '#052e16', gk: false },
-          { name: 'حارسك', rx: 0.50, ry: 0.89, kit: '#86efac', accent: '#166534', gk: true }
+        const homeData = [
+          { name: 'إياد', rx: 0.50, ry: 0.53, kit: '#22c55e', shade: '#15803d', gk: false, star: true },
+          { name: 'عمر', rx: 0.28, ry: 0.56, kit: '#22c55e', shade: '#15803d', gk: false },
+          { name: 'كريم', rx: 0.72, ry: 0.56, kit: '#22c55e', shade: '#15803d', gk: false },
+          { name: 'يوسف', rx: 0.36, ry: 0.65, kit: '#16a34a', shade: '#14532d', gk: false },
+          { name: 'مروان', rx: 0.50, ry: 0.66, kit: '#16a34a', shade: '#14532d', gk: false },
+          { name: 'آدم', rx: 0.64, ry: 0.65, kit: '#16a34a', shade: '#14532d', gk: false },
+          { name: 'طارق', rx: 0.20, ry: 0.76, kit: '#15803d', shade: '#052e16', gk: false },
+          { name: 'زياد', rx: 0.40, ry: 0.78, kit: '#15803d', shade: '#052e16', gk: false },
+          { name: 'هاني', rx: 0.60, ry: 0.78, kit: '#15803d', shade: '#052e16', gk: false },
+          { name: 'سيف', rx: 0.80, ry: 0.76, kit: '#15803d', shade: '#052e16', gk: false },
+          { name: 'حارسك', rx: 0.50, ry: 0.89, kit: '#86efac', shade: '#166534', gk: true }
         ];
 
-        const awayRoster = [
-          { name: 'مهاجم1', rx: 0.42, ry: 0.44, kit: '#ef4444', accent: '#991b1b', gk: false },
-          { name: 'مهاجم2', rx: 0.58, ry: 0.44, kit: '#ef4444', accent: '#991b1b', gk: false },
-          { name: 'جناح1', rx: 0.24, ry: 0.38, kit: '#ef4444', accent: '#991b1b', gk: false },
-          { name: 'جناح2', rx: 0.76, ry: 0.38, kit: '#ef4444', accent: '#991b1b', gk: false },
-          { name: 'وسط1', rx: 0.36, ry: 0.31, kit: '#dc2626', accent: '#7f1d1d', gk: false },
-          { name: 'وسط2', rx: 0.50, ry: 0.30, kit: '#dc2626', accent: '#7f1d1d', gk: false },
-          { name: 'وسط3', rx: 0.64, ry: 0.31, kit: '#dc2626', accent: '#7f1d1d', gk: false },
-          { name: 'مدافع1', rx: 0.22, ry: 0.21, kit: '#b91c1c', accent: '#450a0a', gk: false },
-          { name: 'مدافع2', rx: 0.42, ry: 0.20, kit: '#b91c1c', accent: '#450a0a', gk: false },
-          { name: 'مدافع3', rx: 0.78, ry: 0.21, kit: '#b91c1c', accent: '#450a0a', gk: false },
-          { name: 'حارسهم', rx: 0.50, ry: 0.13, kit: '#facc15', accent: '#a16207', gk: true }
+        const awayData = [
+          { name: 'مهاجم1', rx: 0.42, ry: 0.44, kit: '#ef4444', shade: '#991b1b', gk: false },
+          { name: 'مهاجم2', rx: 0.58, ry: 0.44, kit: '#ef4444', shade: '#991b1b', gk: false },
+          { name: 'جناح1', rx: 0.24, ry: 0.38, kit: '#ef4444', shade: '#991b1b', gk: false },
+          { name: 'جناح2', rx: 0.76, ry: 0.38, kit: '#ef4444', shade: '#991b1b', gk: false },
+          { name: 'وسط1', rx: 0.36, ry: 0.31, kit: '#dc2626', shade: '#7f1d1d', gk: false },
+          { name: 'وسط2', rx: 0.50, ry: 0.30, kit: '#dc2626', shade: '#7f1d1d', gk: false },
+          { name: 'وسط3', rx: 0.64, ry: 0.31, kit: '#dc2626', shade: '#7f1d1d', gk: false },
+          { name: 'مدافع1', rx: 0.22, ry: 0.21, kit: '#b91c1c', shade: '#450a0a', gk: false },
+          { name: 'مدافع2', rx: 0.42, ry: 0.20, kit: '#b91c1c', shade: '#450a0a', gk: false },
+          { name: 'مدافع3', rx: 0.78, ry: 0.21, kit: '#b91c1c', shade: '#450a0a', gk: false },
+          { name: 'حارسهم', rx: 0.50, ry: 0.13, kit: '#facc15', shade: '#a16207', gk: true }
         ];
 
-        homePlayers = homeRoster.map((p) => ({
+        homeXI = homeData.map((p) => ({
           ...p,
           side: 'home',
           x: w * p.rx,
@@ -244,7 +244,7 @@
           r: 13
         }));
 
-        awayPlayers = awayRoster.map((p) => ({
+        awayXI = awayData.map((p) => ({
           ...p,
           side: 'away',
           x: w * p.rx,
@@ -254,362 +254,100 @@
           r: 13
         }));
 
-        awayPlayers[10].x = gTop.left + gTop.w / 2;
-        awayPlayers[10].y = gTop.top + gTop.h + 12;
+        awayXI[10].x = gTop.left + gTop.w / 2;
+        awayXI[10].y = gTop.top + gTop.h + 12;
 
-        const eyad = homePlayers[0];
-        ball.x = eyad.x;
-        ball.y = eyad.y - 16;
+        const lead = homeXI[0];
+        ball.x = lead.x;
+        ball.y = lead.y - 16;
         ball.vx = 0;
         ball.vy = 0;
-        ball.owner = eyad;
+        ball.carrier = lead;
       }
 
-      function resizeAll() {
+      function fitField() {
         canvas.width = Math.max(320, window.innerWidth);
         canvas.height = Math.max(480, window.innerHeight);
-        buildSquads();
-        refreshHud();
+        placeTeams();
+        syncHud();
       }
 
-      function beginEyadMatch(e) {
+      function runEyadStadium(e) {
         if (e && e.cancelable) e.preventDefault();
-        if (matchRunning) return;
-        matchRunning = true;
-        introOverlay.style.display = 'none';
-        introOverlay.style.visibility = 'hidden';
-        introOverlay.style.pointerEvents = 'none';
-        resizeAll();
-        notify('انطلق الماتش! الكورة مع إياد');
-        clearInterval(clockRef);
-        clockRef = setInterval(() => {
-          if (matchRunning) {
-            elapsedSec += 1;
-            refreshHud();
+        if (playing) return;
+        playing = true;
+        bootScreen.style.display = 'none';
+        bootScreen.style.visibility = 'hidden';
+        bootScreen.style.pointerEvents = 'none';
+        fitField();
+        showPop('بداية الماتش! الكورة مع إياد');
+        clearInterval(clockTick);
+        clockTick = setInterval(() => {
+          if (playing) {
+            playSecs += 1;
+            syncHud();
           }
         }, 1000);
       }
 
-      window.beginEyadMatch = beginEyadMatch;
-      kickoffBtn.addEventListener('touchstart', beginEyadMatch, { passive: false });
-      kickoffBtn.addEventListener('pointerdown', beginEyadMatch, { passive: false });
-      kickoffBtn.addEventListener('click', beginEyadMatch);
+      window.runEyadStadium = runEyadStadium;
+      goBtn.addEventListener('touchstart', runEyadStadium, { passive: false });
+      goBtn.addEventListener('pointerdown', runEyadStadium, { passive: false });
+      goBtn.addEventListener('click', runEyadStadium);
 
-      function shootBall(tx, ty, power) {
+      function sendBall(tx, ty, power) {
         const dx = tx - ball.x;
         const dy = ty - ball.y;
         const d = Math.hypot(dx, dy) || 1;
         const spd = Math.min(18, Math.max(8.5, power));
-        ball.owner = null;
+        ball.carrier = null;
         ball.vx = (dx / d) * spd;
         ball.vy = (dy / d) * spd;
       }
 
       canvas.addEventListener('pointerdown', function (e) {
-        if (!matchRunning) return;
+        if (!playing) return;
         if (e.cancelable) e.preventDefault();
         const rect = canvas.getBoundingClientRect();
         const px = e.clientX - rect.left;
         const py = e.clientY - rect.top;
 
-        const hasMine = ball.owner && ball.owner.side === 'home';
-        if (hasMine) {
-          for (const mate of homePlayers) {
-            if (mate !== ball.owner && !mate.gk) {
+        const yours = ball.carrier && ball.carrier.side === 'home';
+        if (yours) {
+          for (const mate of homeXI) {
+            if (mate !== ball.carrier && !mate.gk) {
               if (Math.hypot(px - mate.x, py - mate.y) < 30) {
-                shootBall(mate.x, mate.y, 11.5);
-                notify(`تمريرة إلى ${mate.name}`);
+                sendBall(mate.x, mate.y, 11.5);
+                showPop(`تمريرة إلى ${mate.name}`);
                 return;
               }
             }
           }
-          dragFrom = { x: px, y: py };
-          dragTo = { x: px, y: py };
+          swipeStart = { x: px, y: py };
+          swipeMove = { x: px, y: py };
         } else {
-          const eyad = homePlayers[0];
-          const dx = px - eyad.x;
-          const dy = py - eyad.y;
+          const lead = homeXI[0];
+          const dx = px - lead.x;
+          const dy = py - lead.y;
           const d = Math.hypot(dx, dy) || 1;
-          eyad.x += (dx / d) * 26;
-          eyad.y += (dy / d) * 26;
+          lead.x += (dx / d) * 26;
+          lead.y += (dy / d) * 26;
         }
       }, { passive: false });
 
       canvas.addEventListener('pointermove', function (e) {
-        if (!dragFrom) return;
+        if (!swipeStart) return;
         if (e.cancelable) e.preventDefault();
         const rect = canvas.getBoundingClientRect();
-        dragTo = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        swipeMove = { x: e.clientX - rect.left, y: e.clientY - rect.top };
       }, { passive: false });
 
-      function endDrag() {
-        if (!dragFrom || !dragTo) return;
-        const dx = dragTo.x - dragFrom.x;
-        const dy = dragTo.y - dragFrom.y;
+      function releaseSwipe() {
+        if (!swipeStart || !swipeMove) return;
+        const dx = swipeMove.x - swipeStart.x;
+        const dy = swipeMove.y - swipeStart.y;
         const dist = Math.hypot(dx, dy);
 
-        if (ball.owner && ball.owner.side === 'home') {
+        if (ball.carrier && ball.carrier.side === 'home') {
           if (dist > 14) {
-            shootBall(ball.x + dx * 2.3, ball.y + dy * 2.3, Math.min(18, 9.5 + dist * 0.08));
-            notify(`تسديدة من ${ball.owner.name}!`);
-          } else {
-            const g = getTopGoal();
-            shootBall(g.left + g.w * 0.5 + (Math.random() - 0.5) * 90, g.top + 8, 14.5);
-            notify(`تصويب من ${ball.owner.name}!`);
-          }
-        }
-        dragFrom = null;
-        dragTo = null;
-      }
-
-      canvas.addEventListener('pointerup', endDrag);
-      canvas.addEventListener('pointercancel', endDrag);
-
-      function glideToward(p, tx, ty, spd) {
-        const dx = tx - p.x;
-        const dy = ty - p.y;
-        const d = Math.hypot(dx, dy);
-        if (d > 2) {
-          p.x += (dx / d) * Math.min(spd, d);
-          p.y += (dy / d) * Math.min(spd, d);
-        }
-      }
-
-      function stepSquads() {
-        const gTop = getTopGoal();
-        const gBot = getBottomGoal();
-
-        for (const p of homePlayers) {
-          if (p.gk) {
-            const tx = Math.max(gTop.left + 12, Math.min(gTop.right - 12, ball.x));
-            glideToward(p, tx, p.homeY, 2.0);
-          } else if (ball.owner === p) {
-            glideToward(p, gTop.left + gTop.w * 0.5, gTop.top + 95, 1.55);
-          } else {
-            const shiftY = (ball.y - canvas.height * 0.5) * 0.35;
-            const ty = Math.max(gTop.top + 55, Math.min(gBot.top - 55, p.homeY + shiftY));
-            glideToward(p, p.homeX, ty, 1.25);
-          }
-        }
-
-        for (const r of awayPlayers) {
-          if (r.gk) {
-            const tx = Math.max(gTop.left + 14, Math.min(gTop.right - 14, ball.x));
-            glideToward(r, tx, r.homeY, 2.4);
-          } else if (ball.owner === r) {
-            glideToward(r, gBot.left + gBot.w * 0.5, gBot.top - 75, 1.45);
-            if (Math.random() < 0.015) {
-              const mate = awayPlayers.find(m => m !== r && !m.gk) || awayPlayers[10];
-              shootBall(mate.x, mate.y, 9);
-            }
-          } else {
-            const dBall = Math.hypot(ball.x - r.x, ball.y - r.y);
-            if (dBall < 135) {
-              glideToward(r, ball.x, ball.y, 1.55);
-            } else {
-              const shiftY = (ball.y - canvas.height * 0.5) * 0.3;
-              glideToward(r, r.homeX, Math.max(gTop.top + 45, Math.min(gBot.top - 60, r.homeY + shiftY)), 1.15);
-            }
-          }
-        }
-      }
-
-      function stepBall() {
-        const gTop = getTopGoal();
-        const gBot = getBottomGoal();
-
-        if (ball.owner) {
-          const ang = ball.owner.side === 'home' ? -Math.PI / 2 : Math.PI / 2;
-          ball.x = ball.owner.x + Math.cos(ang) * 15;
-          ball.y = ball.owner.y + Math.sin(ang) * 15;
-          return;
-        }
-
-        ball.x += ball.vx;
-        ball.y += ball.vy;
-        ball.vx *= 0.975;
-        ball.vy *= 0.975;
-
-        if (Math.hypot(ball.vx, ball.vy) < 0.35) {
-          ball.vx = 0;
-          ball.vy = 0;
-        }
-
-        const pad = 12;
-        if (ball.x - ball.r < pad) {
-          ball.x = pad + ball.r;
-          ball.vx = Math.abs(ball.vx) * 0.7;
-        } else if (ball.x + ball.r > canvas.width - pad) {
-          ball.x = canvas.width - pad - ball.r;
-          ball.vx = -Math.abs(ball.vx) * 0.7;
-        }
-
-        if (ball.y - ball.r <= gTop.top + gTop.h && ball.x >= gTop.left && ball.x <= gTop.right) {
-          scoreHome += 1;
-          refreshHud();
-          notify('جووووول! هدف لفريق إياد');
-          buildSquads();
-          return;
-        }
-
-        if (ball.y + ball.r >= gBot.top && ball.x >= gBot.left && ball.x <= gBot.right) {
-          scoreAway += 1;
-          refreshHud();
-          notify('هدف للخصم');
-          buildSquads();
-          return;
-        }
-
-        if (ball.y - ball.r < pad || ball.y + ball.r > canvas.height - pad) {
-          ball.vx = 0;
-          ball.vy = 0;
-          ball.y = Math.max(26, Math.min(canvas.height - 26, ball.y));
-        }
-
-        for (const p of [...homePlayers, ...awayPlayers]) {
-          if (Math.hypot(ball.x - p.x, ball.y - p.y) < p.r + ball.r + 3) {
-            ball.owner = p;
-            if (p.gk) {
-              notify(p.side === 'home' ? 'تصدى حارسك!' : 'تصدى الحارس!');
-            } else if (p.side === 'home') {
-              notify(`الكورة مع ${p.name}`);
-            }
-            refreshHud();
-            break;
-          }
-        }
-      }
-
-      function draw3DPlayer(p) {
-        const hasBall = ball.owner === p;
-
-        // ظل أرضي مجسم
-        ctx.beginPath();
-        ctx.ellipse(p.x + 2, p.y + 9, p.r * 0.95, p.r * 0.45, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-        ctx.fill();
-
-        // جسم مجسم بتدرج لوني
-        const bodyGrad = ctx.createRadialGradient(p.x - 4, p.y - 4, 2, p.x, p.y, p.r + 2);
-        bodyGrad.addColorStop(0, p.kit);
-        bodyGrad.addColorStop(1, p.accent);
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = bodyGrad;
-        ctx.fill();
-        ctx.lineWidth = hasBall || p.isEyad ? 2.6 : 1.4;
-        ctx.strokeStyle = hasBall ? '#fde047' : p.isEyad ? '#ffffff' : '#090d16';
-        ctx.stroke();
-
-        // رأس مجسم في الأعلى
-        const headY = p.y - p.r * 0.65;
-        ctx.beginPath();
-        ctx.arc(p.x, headY, 5.2, 0, Math.PI * 2);
-        ctx.fillStyle = '#fed7aa';
-        ctx.fill();
-        ctx.lineWidth = 1.2;
-        ctx.strokeStyle = '#451a03';
-        ctx.stroke();
-
-        // اسم اللاعب فوق الرأس
-        ctx.font = 'bold 9.5px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        const labelY = headY - 7;
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
-        ctx.strokeText(p.name, p.x, labelY);
-        ctx.fillStyle = p.isEyad ? '#fde047' : '#ffffff';
-        ctx.fillText(p.name, p.x, labelY);
-      }
-
-      function renderStadium() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        // عشب الملعب المخطط
-        const stripeH = 38;
-        for (let y = 0, i = 0; y < canvas.height; y += stripeH, i++) {
-          ctx.fillStyle = i % 2 === 0 ? '#14532d' : '#15803d';
-          ctx.fillRect(0, y, canvas.width, stripeH);
-        }
-
-        const pad = 12;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(pad, pad, canvas.width - pad * 2, canvas.height - pad * 2);
-
-        // خط المنتصف ودائرة السنتر
-        const midY = canvas.height / 2;
-        ctx.beginPath();
-        ctx.moveTo(pad, midY);
-        ctx.lineTo(canvas.width - pad, midY);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(canvas.width / 2, midY, Math.min(54, canvas.width * 0.13), 0, Math.PI * 2);
-        ctx.stroke();
-
-        // منطقتا الجزاء والمرميان
-        const gTop = getTopGoal();
-        const gBot = getBottomGoal();
-
-        ctx.strokeRect(gTop.left - 34, pad, gTop.w + 68, gTop.top + gTop.h + 36);
-        ctx.strokeRect(gBot.left - 34, gBot.top - 52, gBot.w + 68, canvas.height - pad - (gBot.top - 52));
-
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-        ctx.fillRect(gTop.left, gTop.top, gTop.w, gTop.h);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(gTop.left, gTop.top, gTop.w, gTop.h);
-
-        ctx.fillRect(gBot.left, gBot.top, gBot.w, gBot.h);
-        ctx.strokeRect(gBot.left, gBot.top, gBot.w, gBot.h);
-
-        // ترتيب اللاعبين من الخلف للأمام لإعطاء عمق مجسم
-        const everyone = [...homePlayers, ...awayPlayers].sort((a, b) => a.y - b.y);
-        for (const p of everyone) {
-          draw3DPlayer(p);
-        }
-
-        // الكورة المجسمة
-        ctx.beginPath();
-        ctx.ellipse(ball.x + 1.5, ball.y + 6, ball.r * 0.9, ball.r * 0.45, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0,0,0,0.35)';
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#0f172a';
-        ctx.stroke();
-
-        // خط التسديد أثناء السحب
-        if (dragFrom && dragTo) {
-          ctx.beginPath();
-          ctx.moveTo(ball.x, ball.y);
-          ctx.lineTo(ball.x + (dragTo.x - dragFrom.x) * 1.4, ball.y + (dragTo.y - dragFrom.y) * 1.4);
-          ctx.strokeStyle = '#fde047';
-          ctx.lineWidth = 3;
-          ctx.stroke();
-        }
-      }
-
-      function tick() {
-        if (matchRunning) {
-          stepSquads();
-          stepBall();
-        }
-        renderStadium();
-        requestAnimationFrame(tick);
-      }
-
-      window.addEventListener('resize', resizeAll);
-      resizeAll();
-      tick();
-    })();
-  </script>
-</body>
-</html>
+            sendBall(ball.x + dx * 2.3, ball.y + dy * 2.3, Math.min(
