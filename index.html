@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EYAD FOOTBALL 3D</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #07130c; font-family: system-ui, -apple-system, sans-serif; color: #fff;
+    }
+    #intro {
+      position: fixed; inset: 0; z-index: 30;
+      background: radial-gradient(circle at top, #175c2c 0%, #07130c 75%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; transition: opacity 0.5s ease;
+    }
+    #intro.hide { opacity: 0; pointer-events: none; }
+    #intro h1 {
+      font-size: clamp(2rem, 8vw, 3.4rem); letter-spacing: 2px;
+      color: #7dffb3; text-shadow: 0 6px 28px rgba(0,0,0,0.65); margin-bottom: 10px;
+    }
+    #intro p { color: #d8f5e3; font-size: 1rem; margin-bottom: 24px; max-width: 340px; }
+    #startBtn {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #fff; border: 2px solid #86efac; border-radius: 999px;
+      padding: 14px 36px; font-size: 1.1rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 10px 25px rgba(34, 197, 94, 0.35);
+    }
+    #hud {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+    }
+    .pill {
+      background: rgba(8, 20, 14, 0.78); border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(6px); padding: 8px 14px; border-radius: 999px;
+      font-weight: 800; font-size: 0.95rem;
+    }
+    #controls {
+      position: fixed; bottom: 18px; left: 16px; right: 16px; z-index: 10;
+      display: flex; align-items: flex-end; justify-content: space-between; pointer-events: none;
+    }
+    #stickZone {
+      width: 124px; height: 124px; border-radius: 50%;
+      background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.22);
+      position: relative; pointer-events: auto; touch-action: none;
+    }
+    #stickKnob {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(125, 255, 179, 0.85); border: 2px solid #fff;
+      position: absolute; top: 38px; left: 38px; transform: translate(0px, 0px);
+    }
+    .actions { display: flex; gap: 12px; pointer-events: auto; }
+    .btn {
+      width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
+      font-weight: 800; font-size: 0.85rem; color: #fff; cursor: pointer; touch-action: manipulation;
+    }
+    #passBtn { background: rgba(37, 99, 235, 0.85); }
+    #shootBtn { background: rgba(220, 38, 38, 0.88); width: 76px; height: 76px; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="intro">
+    <h1>EYAD FOOTBALL</h1>
+    <p>11v11 4-3-3 Portrait Pitch • Messi, CR7, R9 &amp; Squad</p>
+    <button id="startBtn">KICK OFF</button>
+  </div>
+
+  <div id="hud">
+    <div class="pill" id="scoreBoard">EYAD 0 - 0 CPU</div>
+    <div class="pill" id="clock">00:00</div>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <div id="controls">
+    <div id="stickZone"><div id="stickKnob"></div></div>
+    <div class="actions">
+      <button class="btn" id="passBtn">PASS</button>
+      <button class="btn" id="shootBtn">SHOOT</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const intro = document.getElementById('intro');
+    const startBtn = document.getElementById('startBtn');
+    const scoreEl = document.getElementById('scoreBoard');
+    const clockEl = document.getElementById('clock');
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const PITCH_W = 680;
+    const PITCH_H = 1050;
+    const GOAL_W = 140;
+
+    const homeNames = ['GK', 'LB', 'LCB', 'RCB', 'RB', 'LCM', 'CDM', 'RCM', 'MESSI', 'R9', 'CR7'];
+    const awayNames = ['GK', 'LB', 'LCB', 'RCB', 'RB', 'LCM', 'CDM', 'RCM', 'LW', 'ST', 'RW'];
+
+    function formationCoords(isHome) {
+      const base = [
+        [0, 0.94],
+        [-0.72, 0.76], [-0.26, 0.78], [0.26, 0.78], [0.72, 0.76],
+        [-0.52, 0.56], [0, 0.62], [0.52, 0.56],
+        [-0.68, 0.34], [0, 0.24], [0.68, 0.34]
+      ];
+      return base.map(([nx, ny], idx) => {
+        const px = nx * (PITCH_W * 0.44);
+        const py = isHome ? (ny - 0.5) * PITCH_H : (0.5 - ny) * PITCH_H;
+        return {
+          id: idx,
+          name: isHome ? homeNames[idx] : awayNames[idx],
+          homeX: px,
+          homeY: py,
+          x: px,
+          y: py,
+          vx: 0,
+          vy: 0,
+          isHome
+        };
+      });
+    }
+
+    let players = [...formationCoords(true), ...formationCoords(false)];
+    let ball = { x: 0, y: 0, vx: 0, vy: 0, owner: null };
+    let score = { home: 0, away: 0 };
+    let matchTime = 0;
+    let started = false;
+    let joy = { active: false, dx: 0, dy: 0 };
+
+    function resetPositions(kickoffHome = true) {
+      players = [...formationCoords(true), ...formationCoords(false)];
+      ball = { x: 0, y: 0, vx: 0, vy: 0, owner: null };
+      const striker = players[kickoffHome ? 9 : 20];
+      striker.x = 0;
+      striker.y = kickoffHome ? 28 : -28;
+      ball.owner = striker;
+    }
+    resetPositions(true);
+
+    startBtn.addEventListener('click', () => {
+      started = true;
+      intro.classList.add('hide');
+    });
+
+    const zone = document.getElementById('stickZone');
+    const knob = document.getElementById('stickKnob');
+    const maxR = 36;
+
+    function updateStick(clientX, clientY) {
+      const rect = zone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joy.dx = dx / maxR;
+      joy.dy = dy / maxR;
+    }
+
+    zone.addEventListener('pointerdown', (e) => {
+      joy.active = true;
+      zone.setPointerCapture(e.pointerId);
+      updateStick(e.clientX, e.clientY);
+    });
+    zone.addEventListener('pointermove', (e) => {
+      if (joy.active) updateStick(e.clientX, e.clientY);
+    });
+    zone.addEventListener('pointerup', () => {
+      joy.active = false;
+      joy.dx = 0;
+      joy.dy = 0;
+      knob.style.transform = 'translate(0px, 0px)';
+    });
+
+    function getActiveHomePlayer() {
+      if (ball.owner && ball.owner.isHome) return ball.owner;
+      let best = players[9];
+      let bestD = Infinity;
+      for (let i = 1; i < 11; i++) {
+        const d = Math.hypot(players[i].x - ball.x, players[i].y - ball.y);
+        if (d < bestD) { bestD = d; best = players[i]; }
+      }
+      return best;
+    }
+
+    document.getElementById('passBtn').addEventListener('click', () => {
+      const p = getActiveHomePlayer();
+      if (ball.owner === p) {
+        let mate = players[8];
+        let bestD = Infinity;
+        for (let i = 1; i < 11; i++) {
+          if (players[i] === p) continue;
+          const d = Math.hypot(players[i].x - p.x, players[i].y - p.y);
+          if (d < bestD) { bestD = d; mate = players[i]; }
+        }
+        const ang = Math.atan2(mate.y - p.y, mate.x - p.x);
+        ball.owner = null;
+        ball.vx = Math.cos(ang) * 11;
+        ball.vy = Math.sin(ang) * 11;
+      }
+    });
+
+    document.getElementById('shootBtn').addEventListener('click', () => {
+      const p = getActiveHomePlayer();
+      if (ball.owner === p) {
+        const targetX = (Math.random() - 0.5) * (GOAL_W * 0.7);
+        const targetY = -PITCH_H / 2;
+        const ang = Math.atan2(targetY - p.y, targetX - p.x);
+        ball.owner = null;
+        ball.vx = Math.cos(ang) * 16.5;
+        ball.vy = Math.sin(ang) * 16.5;
+      }
