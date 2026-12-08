@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EYAD MATCH PRO</title>
+  <title>EYAD 11v11 PRO</title>
   <style>
     * {
       box-sizing: border-box;
@@ -18,35 +18,36 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #06180f;
+      background: #05160d;
       font-family: system-ui, -apple-system, sans-serif;
       color: #ffffff;
     }
 
-    #startScreen {
+    #introOverlay {
       position: fixed;
       inset: 0;
       z-index: 999;
-      background: radial-gradient(circle at top, #1b6e3c, #071910 78%);
+      background: radial-gradient(circle at top, #1f7a43, #06170e 78%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
       padding: 24px;
       text-align: center;
     }
 
-    #startScreen h1 {
-      font-size: clamp(2rem, 8vw, 3.1rem);
+    #introOverlay h1 {
+      font-size: clamp(2rem, 8vw, 3.2rem);
       color: #4ade80;
+      text-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
     }
 
-    #startScreen p {
-      max-width: 380px;
-      line-height: 1.6;
+    #introOverlay p {
+      max-width: 420px;
+      line-height: 1.65;
       color: #dcfce7;
-      font-size: 1rem;
+      font-size: 0.98rem;
     }
 
     #kickoffBtn {
@@ -57,41 +58,44 @@
       color: #ffffff;
       border: 2px solid #bbf7d0;
       border-radius: 999px;
-      padding: 16px 44px;
+      padding: 15px 44px;
       font-size: 1.25rem;
       font-weight: 800;
       cursor: pointer;
       touch-action: manipulation;
+      box-shadow: 0 12px 28px rgba(34, 197, 94, 0.35);
     }
 
-    #topBar {
+    #hudBar {
       position: fixed;
       top: 10px;
       left: 10px;
       right: 10px;
-      z-index: 20;
+      z-index: 25;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: rgba(4, 18, 11, 0.82);
-      border: 1px solid rgba(74, 222, 128, 0.3);
+      gap: 8px;
+      background: rgba(5, 18, 11, 0.84);
+      border: 1px solid rgba(134, 239, 172, 0.3);
       border-radius: 14px;
       padding: 9px 14px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 800;
+      backdrop-filter: blur(6px);
     }
 
-    #alertBox {
+    #toast {
       position: fixed;
-      top: 58px;
+      top: 56px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 20;
-      background: rgba(0, 0, 0, 0.78);
+      z-index: 25;
+      background: rgba(0, 0, 0, 0.8);
       color: #fde047;
       padding: 6px 16px;
       border-radius: 999px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 800;
       opacity: 0;
       transition: opacity 0.2s ease;
@@ -99,7 +103,7 @@
       white-space: nowrap;
     }
 
-    #alertBox.visible {
+    #toast.show {
       opacity: 1;
     }
 
@@ -115,409 +119,33 @@
   </style>
 </head>
 <body>
-  <div id="startScreen">
-    <h1>EYAD MATCH PRO</h1>
-    <p>ماتش جديد بالكامل: المس لاعب من فريقك للتمرير أو اسحب للتصويب نحو مرمى الخصم.</p>
-    <button id="kickoffBtn" type="button" onclick="window.startEyadMatch && window.startEyadMatch()">KICK OFF</button>
+  <div id="introOverlay">
+    <h1>EYAD 11v11 PRO</h1>
+    <p>ماتش 11 ضد 11 بأسماء اللاعبين ومنهم <strong>إياد</strong>! المس زميلك للتمرير أو اسحب للتصويب نحو المرمى.</p>
+    <button id="kickoffBtn" type="button" onclick="window.beginEyadMatch && window.beginEyadMatch()">KICK OFF</button>
   </div>
 
-  <div id="topBar">
-    <span id="scoreLabel">إياد 0 - 0 الخصم</span>
-    <span id="clockLabel">00:00</span>
-    <span id="ballLabel">الاستحواذ: أنت</span>
+  <div id="hudBar">
+    <span id="scoreTxt">إياد 0 - 0 الخصم</span>
+    <span id="clockTxt">00:00</span>
+    <span id="possTxt">11 ضد 11</span>
   </div>
 
-  <div id="alertBox"></div>
+  <div id="toast"></div>
 
-  <canvas id="pitchCanvas"></canvas>
+  <canvas id="stadium"></canvas>
 
   <script>
     (function () {
-      const startScreen = document.getElementById('startScreen');
+      const introOverlay = document.getElementById('introOverlay');
       const kickoffBtn = document.getElementById('kickoffBtn');
-      const canvas = document.getElementById('pitchCanvas');
+      const canvas = document.getElementById('stadium');
       const ctx = canvas.getContext('2d');
 
-      const scoreLabel = document.getElementById('scoreLabel');
-      const clockLabel = document.getElementById('clockLabel');
-      const ballLabel = document.getElementById('ballLabel');
-      const alertBox = document.getElementById('alertBox');
+      const scoreTxt = document.getElementById('scoreTxt');
+      const clockTxt = document.getElementById('clockTxt');
+      const possTxt = document.getElementById('possTxt');
+      const toast = document.getElementById('toast');
 
-      let activeMatch = false;
-      let homeGoals = 0;
-      let awayGoals = 0;
-      let secondsPlayed = 0;
-      let alertTimeout = null;
-      let clockTimer = null;
-
-      let pointerStart = null;
-      let pointerNow = null;
-
-      const ball = {
-        x: 0,
-        y: 0,
-        r: 11,
-        vx: 0,
-        vy: 0,
-        holder: null
-      };
-
-      let homeTeam = [];
-      let awayTeam = [];
-
-      function showAlert(msg) {
-        alertBox.textContent = msg;
-        alertBox.classList.add('visible');
-        clearTimeout(alertTimeout);
-        alertTimeout = setTimeout(() => {
-          alertBox.classList.remove('visible');
-        }, 950);
-      }
-
-      function refreshHud() {
-        scoreLabel.textContent = `إياد ${homeGoals} - ${awayGoals} الخصم`;
-        const mm = String(Math.floor(secondsPlayed / 60)).padStart(2, '0');
-        const ss = String(secondsPlayed % 60).padStart(2, '0');
-        clockLabel.textContent = `${mm}:${ss}`;
-        const mine = ball.holder && ball.holder.team === 'home';
-        ballLabel.textContent = mine ? 'الاستحواذ: أنت' : 'الاستحواذ: الخصم';
-      }
-
-      function topGoal() {
-        const w = Math.min(180, Math.max(120, canvas.width * 0.42));
-        const left = (canvas.width - w) / 2;
-        const top = Math.max(54, canvas.height * 0.11);
-        return { left, right: left + w, w, top, h: 24 };
-      }
-
-      function bottomGoal() {
-        const w = Math.min(180, Math.max(120, canvas.width * 0.42));
-        const left = (canvas.width - w) / 2;
-        const bottom = canvas.height - Math.max(54, canvas.height * 0.11);
-        return { left, right: left + w, w, top: bottom - 24, bottom, h: 24 };
-      }
-
-      function resetPositions() {
-        const w = canvas.width;
-        const h = canvas.height;
-        const gTop = topGoal();
-
-        homeTeam = [
-          { tag: 'ST', team: 'home', x: w * 0.5, y: h * 0.57, baseX: w * 0.5, baseY: h * 0.52, r: 16, fill: '#22c55e', gk: false },
-          { tag: 'LW', team: 'home', x: w * 0.24, y: h * 0.64, baseX: w * 0.24, baseY: h * 0.58, r: 16, fill: '#22c55e', gk: false },
-          { tag: 'RW', team: 'home', x: w * 0.76, y: h * 0.64, baseX: w * 0.76, baseY: h * 0.58, r: 16, fill: '#22c55e', gk: false },
-          { tag: 'CM', team: 'home', x: w * 0.5, y: h * 0.75, baseX: w * 0.5, baseY: h * 0.72, r: 16, fill: '#16a34a', gk: false },
-          { tag: 'GK', team: 'home', x: w * 0.5, y: h - Math.max(76, h * 0.14), baseX: w * 0.5, baseY: h - Math.max(76, h * 0.14), r: 16, fill: '#4ade80', gk: true }
-        ];
-
-        awayTeam = [
-          { tag: 'CB1', team: 'away', x: w * 0.36, y: h * 0.34, baseX: w * 0.36, baseY: h * 0.36, r: 16, fill: '#ef4444', gk: false },
-          { tag: 'CB2', team: 'away', x: w * 0.64, y: h * 0.34, baseX: w * 0.64, baseY: h * 0.36, r: 16, fill: '#ef4444', gk: false },
-          { tag: 'CDM', team: 'away', x: w * 0.5, y: h * 0.44, baseX: w * 0.5, baseY: h * 0.44, r: 16, fill: '#dc2626', gk: false },
-          { tag: 'GK', team: 'away', x: gTop.left + gTop.w / 2, y: gTop.top + gTop.h + 14, baseX: w * 0.5, baseY: gTop.top + gTop.h + 14, r: 16, fill: '#facc15', gk: true }
-        ];
-
-        ball.x = homeTeam[0].x;
-        ball.y = homeTeam[0].y - 20;
-        ball.vx = 0;
-        ball.vy = 0;
-        ball.holder = homeTeam[0];
-      }
-
-      function fitCanvas() {
-        canvas.width = Math.max(320, window.innerWidth);
-        canvas.height = Math.max(480, window.innerHeight);
-        resetPositions();
-        refreshHud();
-      }
-
-      function startGame(e) {
-        if (e && e.cancelable) e.preventDefault();
-        if (activeMatch) return;
-        activeMatch = true;
-        startScreen.style.display = 'none';
-        startScreen.style.visibility = 'hidden';
-        startScreen.style.pointerEvents = 'none';
-        fitCanvas();
-        showAlert('انطلق الماتش الجديد! صوّب أو مرّر');
-        clearInterval(clockTimer);
-        clockTimer = setInterval(() => {
-          if (activeMatch) {
-            secondsPlayed += 1;
-            refreshHud();
-          }
-        }, 1000);
-      }
-
-      window.startEyadMatch = startGame;
-      kickoffBtn.addEventListener('touchstart', startGame, { passive: false });
-      kickoffBtn.addEventListener('pointerdown', startGame, { passive: false });
-      kickoffBtn.addEventListener('click', startGame);
-
-      function launchBall(tx, ty, power) {
-        const dx = tx - ball.x;
-        const dy = ty - ball.y;
-        const len = Math.hypot(dx, dy) || 1;
-        const spd = Math.min(18, Math.max(8, power));
-        ball.holder = null;
-        ball.vx = (dx / len) * spd;
-        ball.vy = (dy / len) * spd;
-      }
-
-      canvas.addEventListener('pointerdown', function (e) {
-        if (!activeMatch) return;
-        if (e.cancelable) e.preventDefault();
-        const rect = canvas.getBoundingClientRect();
-        const px = e.clientX - rect.left;
-        const py = e.clientY - rect.top;
-
-        const mine = ball.holder && ball.holder.team === 'home';
-        if (mine) {
-          for (const mate of homeTeam) {
-            if (mate !== ball.holder && !mate.gk) {
-              if (Math.hypot(px - mate.x, py - mate.y) < 36) {
-                launchBall(mate.x, mate.y, 11);
-                showAlert('تمريرة لزميلك!');
-                return;
-              }
-            }
-          }
-          pointerStart = { x: px, y: py };
-          pointerNow = { x: px, y: py };
-        } else {
-          const runner = homeTeam.find(p => !p.gk) || homeTeam[0];
-          const dx = px - runner.x;
-          const dy = py - runner.y;
-          const len = Math.hypot(dx, dy) || 1;
-          runner.x += (dx / len) * 28;
-          runner.y += (dy / len) * 28;
-        }
-      }, { passive: false });
-
-      canvas.addEventListener('pointermove', function (e) {
-        if (!pointerStart) return;
-        if (e.cancelable) e.preventDefault();
-        const rect = canvas.getBoundingClientRect();
-        pointerNow = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      }, { passive: false });
-
-      function releaseShot() {
-        if (!pointerStart || !pointerNow) return;
-        const dx = pointerNow.x - pointerStart.x;
-        const dy = pointerNow.y - pointerStart.y;
-        const dist = Math.hypot(dx, dy);
-
-        if (ball.holder && ball.holder.team === 'home') {
-          if (dist > 14) {
-            launchBall(ball.x + dx * 2.2, ball.y + dy * 2.2, Math.min(18, 9 + dist * 0.08));
-            showAlert('تسديدة صاروخية!');
-          } else {
-            const g = topGoal();
-            launchBall(g.left + g.w * 0.5 + (Math.random() - 0.5) * 90, g.top + 8, 14);
-            showAlert('تصويب على المرمى!');
-          }
-        }
-        pointerStart = null;
-        pointerNow = null;
-      }
-
-      canvas.addEventListener('pointerup', releaseShot);
-      canvas.addEventListener('pointercancel', releaseShot);
-
-      function stepToward(p, tx, ty, spd) {
-        const dx = tx - p.x;
-        const dy = ty - p.y;
-        const d = Math.hypot(dx, dy);
-        if (d > 2) {
-          p.x += (dx / d) * Math.min(spd, d);
-          p.y += (dy / d) * Math.min(spd, d);
-        }
-      }
-
-      function tickPlayers() {
-        const gTop = topGoal();
-        const gBot = bottomGoal();
-
-        for (const p of homeTeam) {
-          if (p.gk) {
-            const tx = Math.max(gTop.left + 12, Math.min(gTop.right - 12, ball.x));
-            stepToward(p, tx, p.baseY, 2.2);
-          } else if (ball.holder === p) {
-            stepToward(p, gTop.left + gTop.w * 0.5, gTop.top + 95, 1.5);
-          } else {
-            const ty = Math.max(gTop.top + 60, Math.min(canvas.height - 90, ball.y + (p.baseY - canvas.height * 0.55) * 0.45));
-            stepToward(p, p.baseX, ty, 1.3);
-          }
-        }
-
-        for (const r of awayTeam) {
-          if (r.gk) {
-            const tx = Math.max(gTop.left + 14, Math.min(gTop.right - 14, ball.x));
-            stepToward(r, tx, r.baseY, 2.6);
-          } else if (ball.holder === r) {
-            stepToward(r, gBot.left + gBot.w * 0.5, gBot.top - 70, 1.5);
-            if (Math.random() < 0.015) {
-              const mate = awayTeam.find(m => m !== r && !m.gk) || awayTeam[3];
-              launchBall(mate.x, mate.y, 9);
-            }
-          } else {
-            if (Math.hypot(ball.x - r.x, ball.y - r.y) < 150) {
-              stepToward(r, ball.x, ball.y, 1.65);
-            } else {
-              stepToward(r, r.baseX, r.baseY, 1.2);
-            }
-          }
-        }
-      }
-
-      function tickBall() {
-        const gTop = topGoal();
-        const gBot = bottomGoal();
-
-        if (ball.holder) {
-          const ang = ball.holder.team === 'home' ? -Math.PI / 2 : Math.PI / 2;
-          ball.x = ball.holder.x + Math.cos(ang) * 18;
-          ball.y = ball.holder.y + Math.sin(ang) * 18;
-          return;
-        }
-
-        ball.x += ball.vx;
-        ball.y += ball.vy;
-        ball.vx *= 0.975;
-        ball.vy *= 0.975;
-
-        if (Math.hypot(ball.vx, ball.vy) < 0.35) {
-          ball.vx = 0;
-          ball.vy = 0;
-        }
-
-        if (ball.x - ball.r < 14) {
-          ball.x = 14 + ball.r;
-          ball.vx = Math.abs(ball.vx) * 0.7;
-        } else if (ball.x + ball.r > canvas.width - 14) {
-          ball.x = canvas.width - 14 - ball.r;
-          ball.vx = -Math.abs(ball.vx) * 0.7;
-        }
-
-        if (ball.y - ball.r <= gTop.top + gTop.h && ball.x >= gTop.left && ball.x <= gTop.right) {
-          homeGoals += 1;
-          refreshHud();
-          showAlert('جووووول! هدف ليك');
-          resetPositions();
-          return;
-        }
-
-        if (ball.y + ball.r >= gBot.top && ball.x >= gBot.left && ball.x <= gBot.right) {
-          awayGoals += 1;
-          refreshHud();
-          showAlert('هدف للخصم');
-          resetPositions();
-          return;
-        }
-
-        if (ball.y - ball.r < 14 || ball.y + ball.r > canvas.height - 14) {
-          ball.vx = 0;
-          ball.vy = 0;
-          ball.y = Math.max(30, Math.min(canvas.height - 30, ball.y));
-        }
-
-        for (const p of [...homeTeam, ...awayTeam]) {
-          if (Math.hypot(ball.x - p.x, ball.y - p.y) < p.r + ball.r + 3) {
-            ball.holder = p;
-            if (p.gk) {
-              showAlert(p.team === 'home' ? 'تصدى حارسك!' : 'تصدى الحارس!');
-            } else if (p.team === 'home') {
-              showAlert(`الكورة مع ${p.tag}`);
-            }
-            refreshHud();
-            break;
-          }
-        }
-      }
-
-      function renderScene() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        const stripe = 42;
-        for (let y = 0, i = 0; y < canvas.height; y += stripe, i++) {
-          ctx.fillStyle = i % 2 === 0 ? '#14532d' : '#15803d';
-          ctx.fillRect(0, y, canvas.width, stripe);
-        }
-
-        const pad = 14;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(pad, pad, canvas.width - pad * 2, canvas.height - pad * 2);
-
-        const midY = canvas.height / 2;
-        ctx.beginPath();
-        ctx.moveTo(pad, midY);
-        ctx.lineTo(canvas.width - pad, midY);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(canvas.width / 2, midY, Math.min(58, canvas.width * 0.14), 0, Math.PI * 2);
-        ctx.stroke();
-
-        const gTop = topGoal();
-        const gBot = bottomGoal();
-
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
-        ctx.fillRect(gTop.left, gTop.top, gTop.w, gTop.h);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(gTop.left, gTop.top, gTop.w, gTop.h);
-
-        ctx.fillRect(gBot.left, gBot.top, gBot.w, gBot.h);
-        ctx.strokeRect(gBot.left, gBot.top, gBot.w, gBot.h);
-
-        for (const p of [...awayTeam, ...homeTeam]) {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = p.fill;
-          ctx.fill();
-          ctx.lineWidth = ball.holder === p ? 3 : 1.5;
-          ctx.strokeStyle = ball.holder === p ? '#fde047' : '#0f172a';
-          ctx.stroke();
-
-          ctx.fillStyle = p.fill === '#facc15' ? '#111827' : '#ffffff';
-          ctx.font = 'bold 9px system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(p.tag, p.x, p.y);
-        }
-
-        ctx.beginPath();
-        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#111827';
-        ctx.stroke();
-
-        if (pointerStart && pointerNow) {
-          ctx.beginPath();
-          ctx.moveTo(ball.x, ball.y);
-          ctx.lineTo(ball.x + (pointerNow.x - pointerStart.x) * 1.4, ball.y + (pointerNow.y - pointerStart.y) * 1.4);
-          ctx.strokeStyle = '#fde047';
-          ctx.lineWidth = 3;
-          ctx.stroke();
-        }
-      }
-
-      function frame() {
-        if (activeMatch) {
-          tickPlayers();
-          tickBall();
-        }
-        renderScene();
-        requestAnimationFrame(frame);
-      }
-
-      window.addEventListener('resize', fitCanvas);
-      fitCanvas();
-      frame();
-    })();
-  </script>
-</body>
-</html>
+      let matchRunning = false;
+      let scoreHome = 0;
