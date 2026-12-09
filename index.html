@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>دي اللعبة - EYAD WORLD STADIUM</title>
+  <title>فرقة إياد الملكي</title>
   <style>
     * {
       box-sizing: border-box;
@@ -18,167 +18,38 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #15803d;
+      background: #071910;
       font-family: system-ui, -apple-system, sans-serif;
       color: #ffffff;
     }
 
-    #greenLobby {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: linear-gradient(180deg, #22c55e 0%, #15803d 55%, #14532d 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 20px;
-      text-align: center;
-    }
-
-    .game-tag {
-      background: rgba(0, 0, 0, 0.28);
-      border: 2px solid #bbf7d0;
-      color: #fef08a;
-      padding: 6px 18px;
-      border-radius: 999px;
-      font-size: 1.05rem;
-      font-weight: 900;
-    }
-
-    #greenLobby h1 {
-      font-size: clamp(1.7rem, 7vw, 2.6rem);
-      font-weight: 900;
-      color: #ffffff;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-    }
-
-    .star-note {
-      font-size: 0.92rem;
-      font-weight: 800;
-      color: #dcfce7;
-    }
-
-    .selectors-row {
-      display: flex;
-      gap: 10px;
-      width: 100%;
-      max-width: 420px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    .sel-group {
-      flex: 1 1 160px;
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      border-radius: 14px;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      text-align: right;
-    }
-
-    .sel-group label {
-      font-size: 0.8rem;
-      font-weight: 800;
-      color: #fef08a;
-    }
-
-    .sel-group select {
-      width: 100%;
-      padding: 7px 8px;
-      border-radius: 10px;
-      border: none;
-      background: #052e16;
-      color: #ffffff;
-      font-size: 0.9rem;
-      font-weight: 800;
-    }
-
-    #playNowBtn {
-      position: relative;
-      z-index: 60;
-      margin-top: 6px;
-      background: #fef08a;
-      color: #14532d;
-      border: 3px solid #ffffff;
-      border-radius: 999px;
-      padding: 14px 42px;
-      font-size: 1.25rem;
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
-      touch-action: manipulation;
-    }
-
-    #playNowBtn:active {
-      transform: scale(0.96);
-    }
-
-    #matchHud {
+    #topBar {
       position: fixed;
       top: 8px;
       left: 8px;
       right: 8px;
       z-index: 20;
-      display: none;
+      display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
-      background: rgba(20, 83, 45, 0.92);
-      border: 2px solid #86efac;
-      border-radius: 14px;
-      padding: 8px 12px;
-      font-size: 0.84rem;
+      background: rgba(6, 20, 13, 0.85);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
       font-weight: 900;
-    }
-
-    #matchHud.active {
-      display: flex;
-    }
-
-    .hud-btn {
-      background: #fef08a;
-      color: #14532d;
-      border: none;
-      border-radius: 9px;
-      padding: 4px 9px;
-      font-size: 0.76rem;
-      font-weight: 900;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    #noticeBox {
-      position: fixed;
-      top: 54px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 25;
-      background: rgba(20, 83, 45, 0.94);
-      border: 1px solid #bbf7d0;
-      color: #fef08a;
-      padding: 6px 16px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      font-weight: 900;
-      opacity: 0;
-      transition: opacity 0.2s ease;
       pointer-events: none;
-      white-space: nowrap;
     }
 
-    #noticeBox.show {
-      opacity: 1;
+    #topBar span:first-child {
+      color: #fde047;
+    }
+
+    #topBar span:last-child {
+      color: #f87171;
     }
 
     canvas {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
       display: block;
       width: 100%;
       height: 100%;
@@ -187,227 +58,73 @@
   </style>
 </head>
 <body>
-  <div id="greenLobby">
-    <div class="game-tag">دي اللعبة</div>
-    <h1>EYAD WORLD STADIUM</h1>
-    <div class="star-note">11 ضد 11 • إياد • ميسي • زيدان • مدة الماتش 90 سنة</div>
-
-    <div class="selectors-row">
-      <div class="sel-group">
-        <label for="homeSel">فريقك أو منتخبك</label>
-        <select id="homeSel">
-          <option value="zamalek">الزمالك</option>
-          <option value="ahly">الأهلي</option>
-          <option value="barca">برشلونة</option>
-          <option value="madrid">ريال مدريد</option>
-          <option value="city">مانشستر سيتي</option>
-          <option value="liverpool">ليفربول</option>
-          <option value="bayern">بايرن ميونخ</option>
-          <option value="psg">باريس سان جيرمان</option>
-          <option value="egypt">منتخب مصر</option>
-          <option value="argentina">منتخب الأرجنتين</option>
-          <option value="france">منتخب فرنسا</option>
-          <option value="brazil">منتخب البرازيل</option>
-          <option value="spain">منتخب إسبانيا</option>
-          <option value="portugal">منتخب البرتغال</option>
-          <option value="morocco">منتخب المغرب</option>
-          <option value="england">منتخب إنجلترا</option>
-        </select>
-      </div>
-
-      <div class="sel-group">
-        <label for="awaySel">الخصم</label>
-        <select id="awaySel">
-          <option value="madrid">ريال مدريد</option>
-          <option value="zamalek">الزمالك</option>
-          <option value="ahly">الأهلي</option>
-          <option value="barca">برشلونة</option>
-          <option value="city">مانشستر سيتي</option>
-          <option value="liverpool">ليفربول</option>
-          <option value="bayern">بايرن ميونخ</option>
-          <option value="psg">باريس سان جيرمان</option>
-          <option value="egypt">منتخب مصر</option>
-          <option value="argentina">منتخب الأرجنتين</option>
-          <option value="france">منتخب فرنسا</option>
-          <option value="brazil">منتخب البرازيل</option>
-          <option value="spain">منتخب إسبانيا</option>
-          <option value="portugal">منتخب البرتغال</option>
-          <option value="morocco">منتخب المغرب</option>
-          <option value="england">منتخب إنجلترا</option>
-        </select>
-      </div>
-    </div>
-
-    <button id="playNowBtn" type="button" onclick="window.eyadStartGame && window.eyadStartGame(event)">ابدأ اللعب</button>
+  <div id="topBar">
+    <span>فرقة إياد الملكي <b id="sHome">0</b></span>
+    <span>-</span>
+    <span><b id="sAway">0</b> نسور القمة</span>
   </div>
 
-  <div id="matchHud">
-    <span id="hudScore">الزمالك 0 - 0 ريال مدريد</span>
-    <span id="hudYears">0 / 90 سنة</span>
-    <div>
-      <button class="hud-btn" id="hudSound" type="button">الصوت</button>
-      <button class="hud-btn" id="hudMenu" type="button">الفرق</button>
-    </div>
-  </div>
-
-  <div id="noticeBox"></div>
-  <canvas id="gameCanvas"></canvas>
+  <canvas id="stadium"></canvas>
 
   <script>
     (function () {
-      const TEAMS = {
-        zamalek: { name: 'الزمالك', c1: '#ffffff', c2: '#dc2626', gk: '#facc15' },
-        ahly: { name: 'الأهلي', c1: '#dc2626', c2: '#7f1d1d', gk: '#facc15' },
-        barca: { name: 'برشلونة', c1: '#1d4ed8', c2: '#991b1b', gk: '#4ade80' },
-        madrid: { name: 'ريال مدريد', c1: '#f8fafc', c2: '#ca8a04', gk: '#38bdf8' },
-        city: { name: 'مانشستر سيتي', c1: '#38bdf8', c2: '#0284c7', gk: '#bef264' },
-        liverpool: { name: 'ليفربول', c1: '#e11d48', c2: '#881337', gk: '#facc15' },
-        bayern: { name: 'بايرن ميونخ', c1: '#dc2626', c2: '#1e3a8a', gk: '#4ade80' },
-        psg: { name: 'باريس سان جيرمان', c1: '#1e3a8a', c2: '#dc2626', gk: '#facc15' },
-        egypt: { name: 'منتخب مصر', c1: '#dc2626', c2: '#111827', gk: '#4ade80' },
-        argentina: { name: 'منتخب الأرجنتين', c1: '#7dd3fc', c2: '#ffffff', gk: '#22c55e' },
-        france: { name: 'منتخب فرنسا', c1: '#1d4ed8', c2: '#ffffff', gk: '#facc15' },
-        brazil: { name: 'منتخب البرازيل', c1: '#facc15', c2: '#15803d', gk: '#38bdf8' },
-        spain: { name: 'منتخب إسبانيا', c1: '#dc2626', c2: '#facc15', gk: '#4ade80' },
-        portugal: { name: 'منتخب البرتغال', c1: '#991b1b', c2: '#15803d', gk: '#facc15' },
-        morocco: { name: 'منتخب المغرب', c1: '#b91c1c', c2: '#15803d', gk: '#facc15' },
-        england: { name: 'منتخب إنجلترا', c1: '#f8fafc', c2: '#dc2626', gk: '#4ade80' }
-      };
-
-      const MAX_YEARS = 90;
-
-      const greenLobby = document.getElementById('greenLobby');
-      const playNowBtn = document.getElementById('playNowBtn');
-      const homeSel = document.getElementById('homeSel');
-      const awaySel = document.getElementById('awaySel');
-      const matchHud = document.getElementById('matchHud');
-      const hudScore = document.getElementById('hudScore');
-      const hudYears = document.getElementById('hudYears');
-      const hudSound = document.getElementById('hudSound');
-      const hudMenu = document.getElementById('hudMenu');
-      const noticeBox = document.getElementById('noticeBox');
-      const canvas = document.getElementById('gameCanvas');
+      const canvas = document.getElementById('stadium');
       const ctx = canvas.getContext('2d');
+      const sHome = document.getElementById('sHome');
+      const sAway = document.getElementById('sAway');
 
-      let started = false;
-      let homeGoals = 0;
-      let awayGoals = 0;
-      let matchYears = 0;
-      let yearTimer = null;
-      let noticeTimer = null;
+      let scoreHome = 0;
+      let scoreAway = 0;
 
-      let dragA = null;
-      let dragB = null;
+      const royalNames = ['إياد', 'ميسي', 'زيدان', 'جناح', 'جناح', 'وسط', 'وسط', 'قلب دفاع', 'ظهير', 'ظهير', 'حارس'];
+      const rivalNames = ['مهاجم', 'مهاجم', 'جناح', 'جناح', 'وسط', 'وسط', 'وسط', 'قلب دفاع', 'قلب دفاع', 'ظهير', 'حارس'];
 
-      let audioCtx = null;
-      let crowdGain = null;
-      let soundEnabled = true;
+      let royalTeam = [];
+      let rivalTeam = [];
+      const ball = { x: 0, y: 0, vx: 0, vy: 0, r: 9.5, owner: null };
 
-      function setupAudio() {
-        try {
-          if (!audioCtx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return;
-            audioCtx = new AC();
-            const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
-            const ch = buf.getChannelData(0);
-            for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
-            const src = audioCtx.createBufferSource();
-            src.buffer = buf;
-            src.loop = true;
-            const filter = audioCtx.createBiquadFilter();
-            filter.type = 'bandpass';
-            filter.frequency.value = 520;
-            crowdGain = audioCtx.createGain();
-            crowdGain.gain.value = soundEnabled ? 0.04 : 0;
-            src.connect(filter);
-            filter.connect(crowdGain);
-            crowdGain.connect(audioCtx.destination);
-            src.start(0);
-          }
-          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-          if (crowdGain) crowdGain.gain.value = soundEnabled ? 0.04 : 0;
-        } catch (_) {}
-      }
+      let dragStart = null;
+      let dragEnd = null;
 
-      function whistle(goal = false) {
-        if (!soundEnabled) return;
-        setupAudio();
-        if (!audioCtx) return;
-        try {
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = goal ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(goal ? 420 : 2700, audioCtx.currentTime);
-          if (goal) osc.frequency.exponentialRampToValueAtTime(640, audioCtx.currentTime + 0.32);
-          g.gain.setValueAtTime(0.08, audioCtx.currentTime);
-          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
-          osc.connect(g);
-          g.connect(audioCtx.destination);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.35);
-        } catch (_) {}
-      }
-
-      hudSound.addEventListener('click', () => {
-        soundEnabled = !soundEnabled;
-        hudSound.textContent = soundEnabled ? 'الصوت' : 'مكتوم';
-        if (crowdGain) crowdGain.gain.value = soundEnabled ? 0.04 : 0;
-      });
-
-      hudMenu.addEventListener('click', () => {
-        started = false;
-        clearInterval(yearTimer);
-        matchHud.classList.remove('active');
-        greenLobby.style.display = 'flex';
-        greenLobby.style.pointerEvents = 'auto';
-      });
-
-      function showNotice(msg) {
-        noticeBox.textContent = msg;
-        noticeBox.classList.add('show');
-        clearTimeout(noticeTimer);
-        noticeTimer = setTimeout(() => noticeBox.classList.remove('show'), 1000);
-      }
-
-      function refreshHud() {
-        const h = TEAMS[homeSel.value].name;
-        const a = TEAMS[awaySel.value].name;
-        hudScore.textContent = `${h} ${homeGoals} - ${awayGoals} ${a}`;
-        hudYears.textContent = `${matchYears} / ${MAX_YEARS} سنة`;
-      }
-
-      function pitchRect() {
-        const top = Math.max(66, canvas.height * 0.11);
-        const bottom = canvas.height - Math.max(36, canvas.height * 0.055);
-        const side = Math.max(18, canvas.width * 0.05);
-        return { left: side, right: canvas.width - side, top, bottom, w: canvas.width - side * 2, h: bottom - top };
+      function pitch() {
+        const surroundX = Math.max(20, canvas.width * 0.055);
+        const surroundTop = Math.max(54, canvas.height * 0.085);
+        const surroundBot = Math.max(26, canvas.height * 0.045);
+        return {
+          left: surroundX,
+          right: canvas.width - surroundX,
+          top: surroundTop,
+          bottom: canvas.height - surroundBot,
+          w: canvas.width - surroundX * 2,
+          h: canvas.height - surroundTop - surroundBot
+        };
       }
 
       function topGoal() {
-        const p = pitchRect();
-        const gw = Math.min(170, Math.max(110, p.w * 0.42));
+        const p = pitch();
+        const gw = Math.min(185, Math.max(120, p.w * 0.42));
         const left = p.left + (p.w - gw) / 2;
-        return { left, right: left + gw, w: gw, top: p.top - 14, h: 16 };
+        return { left, right: left + gw, w: gw, top: p.top - 15, h: 17 };
       }
 
       function botGoal() {
-        const p = pitchRect();
-        const gw = Math.min(170, Math.max(110, p.w * 0.42));
+        const p = pitch();
+        const gw = Math.min(185, Math.max(120, p.w * 0.42));
         const left = p.left + (p.w - gw) / 2;
-        return { left, right: left + gw, w: gw, top: p.bottom - 2, h: 16 };
+        return { left, right: left + gw, w: gw, top: p.bottom - 2, h: 17 };
       }
 
-      let homePlayers = [];
-      let awayPlayers = [];
-      const ball = { x: 0, y: 0, r: 9, vx: 0, vy: 0, owner: null };
-
-      function buildPlayers() {
-        const p = pitchRect();
+      function resetPositions() {
+        const p = pitch();
         const gt = topGoal();
-        const ht = TEAMS[homeSel.value];
-        const at = TEAMS[awaySel.value];
 
-        const hList = [
-          { name: 'إياد', rx: 0.50, ry: 0.54, look: 'eyad', star: true },
-          { name: 'ميسي', rx: 0.36, ry: 0.5
+        const rPos = [
+          [0.50, 0.54], [0.35, 0.57], [0.65, 0.57],
+          [0.20, 0.62], [0.80, 0.62], [0.34, 0.71],
+          [0.66, 0.71], [0.22, 0.82], [0.50, 0.83],
+          [0.78, 0.82], [0.50, 0.93]
+        ];
+
+        const ePos = [
+          [0.42, 0.43], [0.58, 0.43], [0.22, 0.37],
+          
